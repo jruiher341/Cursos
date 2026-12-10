@@ -4,8 +4,8 @@
 	use App\Modelos\Usuario ;
 
 	abstract class UsuarioFactory {
-
-		public static function desdeBaseDatos(array $fila) : Usuario {
+		# Convierte una fila de la tabla usuario en un objeto Usuario
+		public static function crear(array $fila) : Usuario {
 			return new Usuario(
 				(int) $fila["id_usuario"],
 				$fila["nombre"],

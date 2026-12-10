@@ -6,24 +6,20 @@
 	use InvalidArgumentException ;
 	use PDO ;
 
-	/**
-	 * Usuario que se inscribe en los cursos. Patrón Active Record.
-	 */
 	class Usuario {
 		public string $nombre {
 			set {
-				$limpio = trim($value) ;
-
-				if ($limpio === "") :
+				if (trim($value) === "") :
 					throw new InvalidArgumentException("El nombre del usuario es obligatorio.") ;
 				endif ;
 
-				$this->nombre = $limpio ;
+				$this->nombre = trim($value) ;
 			}
 		}
 
 		public string $email {
 			set {
+				# Un correo tiene que llevar exactamente una arroba
 				if (count(explode("@", $value)) !== 2) :
 					throw new InvalidArgumentException("El correo electrónico no es válido.") ;
 				endif ;
@@ -32,7 +28,7 @@
 			}
 		}
 
-		# Propiedad virtual: primera palabra del nombre
+		# Propiedad virtual: la primera palabra del nombre
 		public string $primerNombre {
 			get => explode(" ", $this->nombre)[0] ;
 		}
@@ -42,19 +38,19 @@
 			$this->email = $email ;
 		}
 
-		public static function listar() : array {
+		public static function obtenerTodos() : array {
 			$sentencia = Database::instancia()->ejecutar("SELECT * FROM usuario ORDER BY nombre") ;
 			$usuarios = [] ;
 
 			foreach ($sentencia->fetchAll(PDO::FETCH_ASSOC) as $fila) :
-				$usuarios[] = UsuarioFactory::desdeBaseDatos($fila) ;
+				$usuarios[] = UsuarioFactory::crear($fila) ;
 			endforeach ;
 
 			return $usuarios ;
 		}
 
-
-		public static function buscar(int $id) : ?self {
+		# Devuelve el usuario, o null si no existe
+		public static function obtener(int $id) : ?self {
 			$sentencia = Database::instancia()->ejecutar("SELECT * FROM usuario WHERE id_usuario = :id", ["id" => $id]) ;
 			$fila = $sentencia->fetch(PDO::FETCH_ASSOC) ;
 
@@ -62,6 +58,6 @@
 				return null ;
 			endif ;
 
-			return UsuarioFactory::desdeBaseDatos($fila) ;
+			return UsuarioFactory::crear($fila) ;
 		}
 	}

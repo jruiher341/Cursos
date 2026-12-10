@@ -9,16 +9,15 @@
 	use PDO ;
 
 	/**
-	 * Entidad de gestión. Patrón Active Record: la inscripción se guarda,
-	 * se modifica y se elimina a sí misma.
+	 * Entidad de gestión (Active Record): la inscripción se guarda y se elimina ella misma.
 	 */
 	class Inscripcion {
-		# Visibilidad asimétrica: se leen desde fuera, solo se modifican desde la clase.
-		# Un identificador nulo significa que la inscripción todavía no está registrada.
+		# Se pueden leer desde fuera, pero solo se cambian desde esta clase.
+		# Si el id es null, la inscripción aún no está guardada (está pendiente).
 		public private(set) ?int $id = null ;
 		public private(set) EstadoInscripcion $estado = EstadoInscripcion::Activa ;
 
-		# Hook de escritura: la fecha de finalización no puede ser anterior a la de inscripción
+		# No se puede terminar antes de haber empezado
 		public string $fechaFinalizacion {
 			set {
 				if ($value < $this->fechaInscripcion) :
@@ -29,7 +28,7 @@
 			}
 		}
 
-		# Propiedades virtuales
+		# Propiedades virtuales (se calculan al leerlas)
 		public bool $pendiente {
 			get => $this->id === null ;
 		}
@@ -63,7 +62,8 @@
 			$this->id = $id ;
 		}
 
-		public static function listar(?int $idUsuario = null, ?EstadoInscripcion $estado = null, ?int $idCurso = null) : array {
+		# Las más recientes primero. Todos los filtros son opcionales
+		public static function obtenerTodos(?int $idUsuario = null, ?EstadoInscripcion $estado = null, ?int $idCurso = null) : array {
 			$condiciones = [] ;
 			$parametros = [] ;
 
@@ -94,13 +94,14 @@
 			$inscripciones = [] ;
 
 			foreach ($sentencia->fetchAll(PDO::FETCH_ASSOC) as $fila) :
-				$inscripciones[] = InscripcionFactory::desdeBaseDatos($fila) ;
+				$inscripciones[] = InscripcionFactory::crear($fila) ;
 			endforeach ;
 
 			return $inscripciones ;
 		}
 
-		public static function buscar(int $id) : ?self {
+		# Devuelve la inscripción, o null si no existe
+		public static function obtener(int $id) : ?self {
 			$sentencia = Database::instancia()->ejecutar("SELECT * FROM inscripcion WHERE id_inscripcion = :id", ["id" => $id]) ;
 			$fila = $sentencia->fetch(PDO::FETCH_ASSOC) ;
 
@@ -108,9 +109,10 @@
 				return null ;
 			endif ;
 
-			return InscripcionFactory::desdeBaseDatos($fila) ;
+			return InscripcionFactory::crear($fila) ;
 		}
 
+		# Si es nueva la inserta; si ya existe la actualiza
 		public function guardar() : void {
 			$bd = Database::instancia() ;
 
@@ -139,6 +141,7 @@
 			endif ;
 		}
 
+		# Solo se pueden borrar las canceladas
 		public function eliminar() : void {
 			if ($this->id === null) :
 				throw new Exception("No se puede eliminar una inscripción que no está registrada.") ;
@@ -152,6 +155,7 @@
 			$this->id = null ;
 		}
 
+		# Cambia el estado si la transición está permitida y lo guarda
 		public function cambiarEstado(EstadoInscripcion $nuevo) : void {
 			if ($this->id === null) :
 				throw new Exception("Primero hay que registrar la inscripción.") ;
@@ -166,10 +170,10 @@
 		}
 
 		public function obtenerUsuario() : Usuario {
-			return Usuario::buscar($this->idUsuario) ;
+			return Usuario::obtener($this->idUsuario) ;
 		}
 
 		public function obtenerCurso() : Curso {
-			return Curso::buscar($this->idCurso) ;
+			return Curso::obtener($this->idCurso) ;
 		}
 	}

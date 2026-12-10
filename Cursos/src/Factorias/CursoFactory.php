@@ -5,8 +5,8 @@
 	use App\Modelos\Curso ;
 
 	abstract class CursoFactory {
-
-		public static function desdeBaseDatos(array $fila) : Curso {
+		# Convierte una fila de la tabla curso en un objeto Curso
+		public static function crear(array $fila) : Curso {
 			return new Curso(
 				(int) $fila["id_curso"],
 				$fila["nombre"],

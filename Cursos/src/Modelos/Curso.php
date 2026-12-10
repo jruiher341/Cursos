@@ -3,20 +3,21 @@
 
 	use App\Database\Database ;
 	use App\Enumeradas\CategoriaCurso ;
-	use App\Enumeradas\EstadoInscripcion ;
 	use App\Factorias\CursoFactory ;
 	use InvalidArgumentException ;
 	use PDO ;
 
-
+	/**
+	 * Entidad principal (Active Record).
+	 */
 	class Curso {
-		# Propiedad estática y privada: máximo de plazas de un curso
+		# Estática y privada: ningún curso puede tener más plazas que esto
 		private static int $limitePlazas = 500 ;
 
-		# Propiedad privada y nula: guarda el nº de inscripciones activas una vez consultado
+		# Privada y nula: guarda las inscripciones activas para no consultarlas dos veces
 		private ?int $activas = null ;
 
-		# Hooks de escritura: validan el valor antes de guardarlo
+		# Hooks de escritura: comprueban el valor antes de guardarlo
 		public string $nombre {
 			set {
 				if (trim($value) === "") :
@@ -47,6 +48,7 @@
 			}
 		}
 
+		# Propiedades virtuales: no guardan nada, se calculan al leerlas
 		public string $duracionTexto {
 			get => $this->duracionHoras . " horas" ;
 		}
@@ -74,8 +76,8 @@
 			$this->plazas = $plazas ;
 		}
 
-
-		public static function listar(?CategoriaCurso $categoria = null) : array {
+		# Todos los cursos por orden alfabético; si llega categoría, solo los de esa categoría
+		public static function obtenerTodos(?CategoriaCurso $categoria = null) : array {
 			$bd = Database::instancia() ;
 
 			if ($categoria === null) :
@@ -87,13 +89,14 @@
 			$cursos = [] ;
 
 			foreach ($sentencia->fetchAll(PDO::FETCH_ASSOC) as $fila) :
-				$cursos[] = CursoFactory::desdeBaseDatos($fila) ;
+				$cursos[] = CursoFactory::crear($fila) ;
 			endforeach ;
 
 			return $cursos ;
 		}
 
-		public static function buscar(int $id) : ?self {
+		# Devuelve el curso, o null si no existe
+		public static function obtener(int $id) : ?self {
 			$sentencia = Database::instancia()->ejecutar("SELECT * FROM curso WHERE id_curso = :id", ["id" => $id]) ;
 			$fila = $sentencia->fetch(PDO::FETCH_ASSOC) ;
 
@@ -101,31 +104,36 @@
 				return null ;
 			endif ;
 
-			return CursoFactory::desdeBaseDatos($fila) ;
+			return CursoFactory::crear($fila) ;
+		}
+
+		# Inscripciones de este curso
+		public function obtenerInscripciones() : array {
+			return Inscripcion::obtenerTodos(null, null, $this->id) ;
+		}
+
+		# Cuántas inscripciones tiene el curso en total y en cada estado
+		public function resumenInscripciones() : array {
+			$resumen = ["total" => 0, "activa" => 0, "completada" => 0, "cancelada" => 0] ;
+
+			foreach ($this->obtenerInscripciones() as $inscripcion) :
+				$resumen["total"]++ ;
+				$resumen[$inscripcion->estado->value]++ ;
+			endforeach ;
+
+			return $resumen ;
 		}
 
 		public function inscripcionesActivas() : int {
 			if ($this->activas === null) :
-				$sentencia = Database::instancia()->ejecutar(
-					"SELECT COUNT(*) FROM inscripcion WHERE id_curso = :curso AND estado = :estado",
-					["curso" => $this->id, "estado" => EstadoInscripcion::Activa->value]
-				) ;
-				$this->activas = (int) $sentencia->fetchColumn(0) ;
+				$this->activas = $this->resumenInscripciones()["activa"] ;
 			endif ;
 
 			return $this->activas ;
 		}
 
+		# Plazas del curso menos las inscripciones activas
 		public function plazasDisponibles() : int {
 			return max(0, $this->plazas - $this->inscripcionesActivas()) ;
-		}
-
-		public function contarInscripciones(EstadoInscripcion $estado) : int {
-			$sentencia = Database::instancia()->ejecutar(
-				"SELECT COUNT(*) FROM inscripcion WHERE id_curso = :curso AND estado = :estado",
-				["curso" => $this->id, "estado" => $estado->value]
-			) ;
-
-			return (int) $sentencia->fetchColumn(0) ;
 		}
 	}

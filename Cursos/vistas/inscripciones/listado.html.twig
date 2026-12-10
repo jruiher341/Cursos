@@ -1,0 +1,74 @@
+{% extends "base.html.twig" %}
+
+{% block titulo %}Inscripciones{% endblock %}
+
+{% block contenido %}
+	<h1>Inscripciones</h1>
+
+	{% if aviso %}
+		<div class="alert alert-{{ aviso[0] }}">{{ aviso[1] }}</div>
+	{% endif %}
+
+	<form method="get" action="index.php" class="mb-3">
+		<input type="hidden" name="accion" value="inscripcion-listado" />
+		<select name="usuario" class="form-select d-inline w-auto">
+			<option value="">Todos los usuarios</option>
+			{% for u in usuarios %}
+				<option value="{{ u.id }}"{% if u.id == usuarioSeleccionado %} selected{% endif %}>{{ u.nombre }}</option>
+			{% endfor %}
+		</select>
+		<select name="estado" class="form-select d-inline w-auto">
+			<option value="">Todos los estados</option>
+			{% for e in estados %}
+				<option value="{{ e.value }}"{% if e == estadoSeleccionado %} selected{% endif %}>{{ e.descripcion }}</option>
+			{% endfor %}
+		</select>
+		<button type="submit" class="btn btn-primary">Filtrar</button>
+	</form>
+
+	<div class="table-responsive">
+		<table class="table align-middle">
+			<thead>
+				<tr>
+					<th>#</th>
+					<th>Curso</th>
+					<th>Usuario</th>
+					<th>Inscripción</th>
+					<th>Finalización</th>
+					<th>Estado</th>
+					<th>Acciones</th>
+				</tr>
+			</thead>
+			<tbody>
+				{% for i in inscripciones %}
+					<tr>
+						<td>{{ i.id }}</td>
+						<td><a href="index.php?accion=curso-detalle&amp;id={{ i.idCurso }}">{{ cursos[i.idCurso].nombre }}</a></td>
+						<td>{{ usuarios[i.idUsuario].nombre }}</td>
+						<td>{{ i.fechaInscripcionTexto }}</td>
+						<td>{{ i.fechaFinalizacionTexto }}</td>
+						<td><span class="badge {{ i.estado.color }}">{{ i.estado.descripcion }}</span></td>
+						<td>
+							{% for nuevo in i.estado.transicionesPermitidas %}
+								<form method="post" action="index.php?accion=inscripcion-estado" class="d-inline">
+									<input type="hidden" name="id" value="{{ i.id }}" />
+									<input type="hidden" name="estado" value="{{ nuevo.value }}" />
+									<button type="submit" class="btn btn-sm btn-secondary">{{ nuevo.accion }}</button>
+								</form>
+							{% endfor %}
+							{% if i.estado.permiteEliminar %}
+								<a href="index.php?accion=inscripcion-eliminar&amp;id={{ i.id }}" class="btn btn-sm btn-danger">Eliminar</a>
+							{% endif %}
+						</td>
+					</tr>
+				{% else %}
+					<tr>
+						<td colspan="7" class="text-center text-secondary">No hay inscripciones con esos filtros.</td>
+					</tr>
+				{% endfor %}
+			</tbody>
+		</table>
+	</div>
+
+	<p class="text-muted">Mostrando {{ inscripciones|length }} inscripciones. Solo se pueden eliminar las canceladas.</p>
+{% endblock %}

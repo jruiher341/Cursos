@@ -1,4 +1,6 @@
-CREATE DATABASE IF NOT EXISTS inscripciones
+SET NAMES utf8mb4;
+CREATE DATABASE IF NOT EXISTS inscripciones CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE inscripciones;
 
 CREATE TABLE curso (
     id_curso        INT UNSIGNED NOT NULL AUTO_INCREMENT,

@@ -1,0 +1,8 @@
+{% extends "base.html.twig" %}
+
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block contenido %}
+	<div class="alert alert-danger">{{ mensaje }}</div>
+	<a href="index.php?accion=curso-listado" class="btn btn-primary">Volver al catálogo</a>
+{% endblock %}

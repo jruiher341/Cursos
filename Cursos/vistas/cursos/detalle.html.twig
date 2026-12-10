@@ -1,0 +1,58 @@
+{% extends "base.html.twig" %}
+
+{% block titulo %}{{ curso.nombre }}{% endblock %}
+
+{% block contenido %}
+	<h1>{{ curso.nombre }}</h1>
+	<span class="badge {{ curso.categoria.color }}">{{ curso.categoria.descripcion }}</span>
+	<p class="mt-3">{{ curso.descripcion }}</p>
+
+	<ul>
+		<li>Instructor: {{ curso.instructor }}</li>
+		<li>Duración: {{ curso.duracionTexto }}</li>
+		<li>Inicio: {{ curso.fechaInicioTexto }}</li>
+		<li>Plazas: {{ curso.plazas }} ({{ disponibles }} disponibles)</li>
+		<li>Inscripciones: {{ resumen.total }} en total, {{ resumen.activa }} activas, {{ resumen.completada }} completadas, {{ resumen.cancelada }} canceladas</li>
+	</ul>
+
+	<h2 class="h4">Nueva inscripción</h2>
+
+	{% if errores %}
+		<div class="alert alert-danger">
+			<ul class="mb-0">
+				{% for error in errores %}
+					<li>{{ error }}</li>
+				{% endfor %}
+			</ul>
+		</div>
+	{% endif %}
+
+	{% if disponibles > 0 %}
+		<p class="text-success">Disponible: {{ disponibles }} plazas.</p>
+	{% else %}
+		<p class="text-danger">Curso completo, no se admiten más inscripciones.</p>
+	{% endif %}
+
+	<form method="post" action="index.php?accion=curso-detalle&amp;id={{ curso.id }}" class="col-md-6">
+		<div class="mb-3">
+			<label for="id_usuario" class="form-label">Usuario</label>
+			<select name="id_usuario" id="id_usuario" class="form-select">
+				<option value="">Selecciona un usuario</option>
+				{% for u in usuarios %}
+					<option value="{{ u.id }}"{% if datos.id_usuario == u.id %} selected{% endif %}>{{ u.nombre }}</option>
+				{% endfor %}
+			</select>
+		</div>
+		<div class="mb-3">
+			<label for="fecha_inscripcion" class="form-label">Fecha de inscripción</label>
+			<input type="date" name="fecha_inscripcion" id="fecha_inscripcion" class="form-control" value="{{ datos.fecha_inscripcion }}" />
+		</div>
+		<div class="mb-3">
+			<label for="fecha_finalizacion" class="form-label">Fecha de finalización</label>
+			<input type="date" name="fecha_finalizacion" id="fecha_finalizacion" class="form-control" value="{{ datos.fecha_finalizacion }}" />
+		</div>
+		<p>Se registrará en estado <span class="badge text-bg-success">Activa</span>.</p>
+		<button type="submit" class="btn btn-success"{% if disponibles == 0 %} disabled{% endif %}>Registrar inscripción</button>
+		<a href="index.php?accion=curso-listado" class="btn btn-secondary">Volver</a>
+	</form>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html.twig" %}
+
+{% block titulo %}Confirmar eliminación{% endblock %}
+
+{% block contenido %}
+	<h1>Eliminar inscripción</h1>
+	<p>¿Seguro que quieres eliminar esta inscripción?</p>
+	<ul>
+		<li>Curso: {{ curso.nombre }}</li>
+		<li>Usuario: {{ usuario.nombre }}</li>
+		<li>Estado: <span class="badge {{ inscripcion.estado.color }}">{{ inscripcion.estado.descripcion }}</span></li>
+	</ul>
+
+	<form method="post" action="index.php?accion=inscripcion-eliminar&amp;id={{ inscripcion.id }}">
+		<button type="submit" class="btn btn-danger">Sí, eliminar</button>
+		<a href="index.php?accion=inscripcion-listado" class="btn btn-secondary">No, volver</a>
+	</form>
+{% endblock %}

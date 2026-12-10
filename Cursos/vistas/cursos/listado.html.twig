@@ -1,0 +1,47 @@
+{% extends "base.html.twig" %}
+
+{% block titulo %}Catálogo de cursos{% endblock %}
+
+{% block contenido %}
+	<h1>Catálogo de cursos</h1>
+
+	<form method="get" action="index.php" class="mb-3">
+		<input type="hidden" name="accion" value="curso-listado" />
+		<select name="categoria" class="form-select d-inline w-auto">
+			<option value="">Todas las categorías</option>
+			{% for c in categorias %}
+				<option value="{{ c.value }}"{% if c == seleccionada %} selected{% endif %}>{{ c.descripcion }}</option>
+			{% endfor %}
+		</select>
+		<button type="submit" class="btn btn-primary">Filtrar</button>
+	</form>
+
+	<div class="table-responsive">
+		<table class="table">
+			<thead>
+				<tr>
+					<th>Curso</th>
+					<th>Categoría</th>
+					<th>Instructor</th>
+					<th>Duración</th>
+					<th>Inicio</th>
+					<th></th>
+				</tr>
+			</thead>
+			<tbody>
+				{% for curso in cursos %}
+					<tr>
+						<td>{{ curso.nombre }}</td>
+						<td><span class="badge {{ curso.categoria.color }}">{{ curso.categoria.descripcion }}</span></td>
+						<td>{{ curso.instructor }}</td>
+						<td>{{ curso.duracionTexto }}</td>
+						<td>{{ curso.fechaInicioTexto }}</td>
+						<td><a href="index.php?accion=curso-detalle&amp;id={{ curso.id }}" class="btn btn-sm btn-primary">Ver</a></td>
+					</tr>
+				{% else %}
+					<tr><td colspan="6">No hay cursos en esta categoría.</td></tr>
+				{% endfor %}
+			</tbody>
+		</table>
+	</div>
+{% endblock %}
